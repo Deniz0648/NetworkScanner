@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="NetworkScanner.Api/NetworkScanner.Api.csproj" />
+  <Project Path="NetworkScanner.Tests/NetworkScanner.Tests.csproj" />
+</Solution>
