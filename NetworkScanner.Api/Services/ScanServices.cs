@@ -181,13 +181,18 @@ public sealed class ScannerProvider : IScannerProvider
         var fdb = new List<FdbEntry>(); var arp = new List<ArpEntry>(); var route = new List<RouteEntry>();
 
         var fp = _fault[job.FaultProfile];
-        var types = new[] { DeviceType.Backbone, DeviceType.L3Switch, DeviceType.L2Switch, DeviceType.Camera };
+        var backboneCount = Math.Min(2, job.DeviceCount);
+        var switchCount = Math.Min(30, Math.Max(0, job.DeviceCount - backboneCount));
 
         for (var i = 0; i < job.DeviceCount; i++)
         {
-            var t = types[Math.Min(i / Math.Max(1, job.DeviceCount / 4), 3)];
-            var id = Guid.NewGuid(); var site = 10 + (i % 3) * 10; var role = t == DeviceType.Backbone ? 1 : t == DeviceType.L3Switch ? 2 : t == DeviceType.L2Switch ? 3 : 4;
-            var ip = $"10.{site}.{role}.{(i % 253) + 1}"; var vrf = t == DeviceType.Backbone ? "VRF-CORE" : t == DeviceType.L3Switch ? "VRF-DIST" : t == DeviceType.L2Switch ? "VRF-ACCESS" : "VRF-IOT";
+            var t = i < backboneCount
+                ? DeviceType.Backbone
+                : i < backboneCount + switchCount
+                    ? DeviceType.L2Switch
+                    : DeviceType.Camera;
+            var id = Guid.NewGuid(); var site = 10 + (i % 3) * 10; var role = t == DeviceType.Backbone ? 1 : t == DeviceType.L2Switch ? 3 : 4;
+            var ip = $"10.{site}.{role}.{(i % 253) + 1}"; var vrf = t == DeviceType.Backbone ? "VRF-CORE" : t == DeviceType.L2Switch ? "VRF-ACCESS" : "VRF-IOT";
             var issues = new List<string>();
             var snmpOk = r.NextDouble() >= fp.snmp; if (!snmpOk) issues.Add("snmp_timeout");
             var sshOk = r.NextDouble() >= fp.ssh; if (!sshOk) issues.Add("ssh_auth_fail");
@@ -202,7 +207,9 @@ public sealed class ScannerProvider : IScannerProvider
         }
 
         var byType = devices.GroupBy(x => x.Type).ToDictionary(g => g.Key, g => g.ToList());
-        var core = byType.GetValueOrDefault(DeviceType.Backbone)?.FirstOrDefault(); var dists = byType.GetValueOrDefault(DeviceType.L3Switch) ?? []; var access = byType.GetValueOrDefault(DeviceType.L2Switch) ?? []; var cams = byType.GetValueOrDefault(DeviceType.Camera) ?? [];
+        var cores = byType.GetValueOrDefault(DeviceType.Backbone) ?? [];
+        var switches = byType.GetValueOrDefault(DeviceType.L2Switch) ?? [];
+        var cams = byType.GetValueOrDefault(DeviceType.Camera) ?? [];
         DeviceInterface Intf(Guid d, string n) => interfaces.First(x => x.DeviceId == d && x.Name == n);
         void Link(NetworkDevice a, string ai, NetworkDevice b, string bi, string cap)
         {
@@ -212,18 +219,18 @@ public sealed class ScannerProvider : IScannerProvider
             neighbors.Add(new LldpNeighbor(Guid.NewGuid(), a.Id, ia.Id, b.Id, ib.Id, cap));
             neighbors.Add(new LldpNeighbor(Guid.NewGuid(), b.Id, ib.Id, a.Id, ia.Id, cap));
         }
-        if (core is not null)
+        if (cores.Count > 0)
         {
-            foreach (var d in dists) Link(core, "Gi0/2", d, "Gi0/1", "Bridge,Router");
-            for (var i = 0; i < access.Count; i++) Link(dists[i % Math.Max(1, dists.Count)], "Gi0/2", access[i], "Gi0/1", "Bridge");
-            for (var i = 0; i < cams.Count; i++) Link(access[i % Math.Max(1, access.Count)], "Gi0/10", cams[i], "Gi0/1", "Station");
-            stpInstances.Add(new StpInstance(Guid.NewGuid(), 10, core.Id, 4096, "RSTP")); stpInstances.Add(new StpInstance(Guid.NewGuid(), 20, core.Id, 4096, "RSTP")); stpInstances.Add(new StpInstance(Guid.NewGuid(), 30, core.Id, 4096, "RSTP"));
+            for (var i = 0; i < switches.Count; i++) Link(cores[i % cores.Count], "Gi0/2", switches[i], "Gi0/1", "Bridge,Router");
+            for (var i = 0; i < cams.Count; i++) Link(switches[i % Math.Max(1, switches.Count)], "Gi0/10", cams[i], "Gi0/1", "Station");
+            var stpRoot = cores[0];
+            stpInstances.Add(new StpInstance(Guid.NewGuid(), 10, stpRoot.Id, 4096, "RSTP")); stpInstances.Add(new StpInstance(Guid.NewGuid(), 20, stpRoot.Id, 4096, "RSTP")); stpInstances.Add(new StpInstance(Guid.NewGuid(), 30, stpRoot.Id, 4096, "RSTP"));
         }
 
         foreach (var i in interfaces.Where(x => x.IsTrunk || x.Role == InterfaceRole.Access))
             stpPortStates.Add(new StpPortState(Guid.NewGuid(), i.IsTrunk ? 10 : i.AccessVlan, i.DeviceId, i.Id, i.Role.ToString().ToLowerInvariant(), (i.Role == InterfaceRole.Downlink && r.Next(0, 10) == 0) ? "blocking" : "forwarding"));
 
-        foreach (var d in dists.Concat(access).Where(x => !x.PartialData).Take(Math.Max(1, dists.Count / 2 + access.Count / 4)))
+        foreach (var d in switches.Where(x => !x.PartialData).Take(Math.Max(1, switches.Count / 2)))
         {
             var po = new LacpPortChannel(Guid.NewGuid(), d.Id, "Po1", "active", d.SshReachable);
             lacpPcs.Add(po);

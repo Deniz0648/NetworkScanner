@@ -29,6 +29,23 @@ services:
       retries: 5
       start_period: 20s
 
+  networkscanner-web:
+    build:
+      context: ./web
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: "http://localhost:8080"
+    image: networkscanner-web:local
+    container_name: networkscanner-web
+    restart: unless-stopped
+    depends_on:
+      networkscanner-api:
+        condition: service_healthy
+    ports:
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: "http://localhost:8080"
+
 volumes:
   networkscanner_data:
     driver: local

@@ -1,0 +1,51 @@
+name: web-release-staged
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_channel:
+        description: "Deployment channel"
+        required: true
+        default: "staged"
+        type: choice
+        options:
+          - canary
+          - staged
+          - production
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: "npm"
+          cache-dependency-path: "web/package-lock.json"
+      - name: Install
+        run: npm ci
+      - name: Build
+        run: npm run build
+      - name: Package release artifact
+        run: tar -czf next-release-${{ github.event.inputs.release_channel }}.tgz .next package.json package-lock.json
+      - name: Upload release artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-release-${{ github.event.inputs.release_channel }}
+          path: web/next-release-${{ github.event.inputs.release_channel }}.tgz
+      - name: Release note
+        run: echo "Prepared ${{ github.event.inputs.release_channel }} artifact for deployment gate."
+      - name: Trigger deployment webhook
+        if: ${{ secrets.WEB_DEPLOY_WEBHOOK_URL != '' }}
+        env:
+          WEB_DEPLOY_WEBHOOK_URL: ${{ secrets.WEB_DEPLOY_WEBHOOK_URL }}
+          RELEASE_CHANNEL: ${{ github.event.inputs.release_channel }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          curl -X POST "$WEB_DEPLOY_WEBHOOK_URL" \
+            -H "content-type: application/json" \
+            -d "{\"channel\":\"$RELEASE_CHANNEL\",\"sha\":\"$COMMIT_SHA\"}"

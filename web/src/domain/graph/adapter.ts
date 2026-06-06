@@ -9,10 +9,10 @@ export type CytoscapeElement = {
 
 function isNodeVisible(node: TopologyNode, level: TopologyLevel) {
   if (level === "L0") {
-    return node.type === "site" || node.type === "zone";
+    return node.type === "backbone" || node.type === "router" || node.type === "firewall";
   }
   if (level === "L1") {
-    return node.type !== "camera" && node.type !== "pc";
+    return node.type !== "camera";
   }
   return true;
 }

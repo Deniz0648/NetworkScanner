@@ -3,3 +3,9 @@ declare module "cytoscape-cose-bilkent" {
   const register: (cy: typeof cytoscape) => void;
   export default register;
 }
+
+declare module "cytoscape-navigator" {
+  import type cytoscape from "cytoscape";
+  const register: (cy: typeof cytoscape) => void;
+  export default register;
+}

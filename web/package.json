@@ -13,25 +13,35 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
-    "format:check": "prettier --check ."
+    "format:check": "prettier --check .",
+    "test": "node --test \"src/tests/unit/**/*.test.ts\" \"src/tests/integration/**/*.test.ts\" \"src/tests/perf/**/*.test.ts\"",
+    "test:watch": "node --test --watch \"src/tests/unit/**/*.test.ts\" \"src/tests/integration/**/*.test.ts\" \"src/tests/perf/**/*.test.ts\"",
+    "test:e2e": "playwright test",
+    "test:perf": "node --test \"src/tests/perf/**/*.test.ts\""
   },
   "dependencies": {
     "@tanstack/react-query": "5.76.2",
     "cytoscape": "^3.33.4",
     "cytoscape-cose-bilkent": "^4.1.0",
+    "cytoscape-navigator": "^2.0.2",
     "next": "^16.2.6",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
+    "tippy.js": "^6.3.7",
     "zod": "3.23.8",
     "zustand": "^5.0.13"
   },
   "devDependencies": {
+    "@playwright/test": "^1.60.0",
     "@types/node": "22.15.21",
     "@types/react": "19.1.6",
     "@types/react-dom": "19.1.5",
+    "@vitest/coverage-v8": "^4.1.7",
     "eslint": "9.27.0",
     "eslint-config-next": "16.2.6",
+    "jsdom": "^29.1.1",
     "prettier": "3.5.3",
-    "typescript": "5.8.3"
+    "typescript": "5.8.3",
+    "vitest": "^4.1.7"
   }
 }

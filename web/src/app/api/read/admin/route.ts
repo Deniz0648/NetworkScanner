@@ -11,7 +11,7 @@ const allNodes = [
     zoneId: "zone-root",
     health: "healthy",
     alarmSummary: { critical: 0, major: 1, minor: 2, warning: 3, info: 4 },
-    meta: { country: "TR" }
+    meta: { country: "TR", vendor: "Cisco", vrf: "core", ip: "10.0.0.10", mac: "00:11:22:33:44:55", serial: "SITE-001" }
   },
   {
     id: "zone-core",
@@ -21,7 +21,7 @@ const allNodes = [
     zoneId: "zone-core",
     health: "healthy",
     alarmSummary: { critical: 0, major: 0, minor: 0, warning: 1, info: 0 },
-    meta: {}
+    meta: { vendor: "Cisco", vrf: "core", ip: "10.0.0.20", mac: "00:11:22:33:44:66", serial: "ZONE-CORE-01" }
   },
   {
     id: "core-1",
@@ -31,7 +31,7 @@ const allNodes = [
     zoneId: "zone-core",
     health: "degraded",
     alarmSummary: { critical: 0, major: 1, minor: 0, warning: 0, info: 0 },
-    meta: { mgmtIp: "10.0.0.1" }
+    meta: { mgmtIp: "10.0.0.1", vendor: "Cisco", vrf: "core", ip: "10.0.0.1", mac: "00:11:22:33:44:77", serial: "CORE-001" }
   },
   {
     id: "dist-1",
@@ -41,7 +41,7 @@ const allNodes = [
     zoneId: "zone-a",
     health: "healthy",
     alarmSummary: { critical: 0, major: 0, minor: 1, warning: 0, info: 0 },
-    meta: {}
+    meta: { vendor: "Aruba", vrf: "plant", ip: "10.0.10.1", mac: "00:11:22:33:44:88", serial: "DIST-001" }
   },
   {
     id: "access-1",
@@ -51,7 +51,7 @@ const allNodes = [
     zoneId: "zone-a",
     health: "healthy",
     alarmSummary: { critical: 0, major: 0, minor: 0, warning: 0, info: 0 },
-    meta: {}
+    meta: { vendor: "Aruba", vrf: "plant", ip: "10.0.10.11", mac: "00:11:22:33:44:99", serial: "ACCESS-001" }
   },
   {
     id: "cam-1",
@@ -61,7 +61,7 @@ const allNodes = [
     zoneId: "zone-a",
     health: "healthy",
     alarmSummary: { critical: 0, major: 0, minor: 0, warning: 0, info: 0 },
-    meta: {}
+    meta: { vendor: "Hikvision", vrf: "camera", ip: "10.0.20.11", mac: "00:11:22:33:44:AA", serial: "CAM-001" }
   }
 ];
 
@@ -77,6 +77,8 @@ export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const level = (searchParams.get("level") ?? "L0") as "L0" | "L1" | "L2";
   const zoneId = searchParams.get("zoneId");
+  const expandedZones = new Set((searchParams.get("expandedZones") ?? "").split(",").filter(Boolean));
+  const endpointTypes = new Set(["camera", "pc"]);
   const payload = {
     snapshotId: "snap-2026-05-26T08:45:00Z",
     timestamp: "2026-05-26T08:45:00.000Z",
@@ -85,8 +87,15 @@ export async function GET(request: Request) {
       level === "L0"
         ? allNodes.filter((n) => n.type === "site" || n.type === "zone")
         : level === "L1"
-          ? allNodes.filter((n) => n.type !== "camera" && n.type !== "pc")
-          : allNodes.filter((n) => !zoneId || n.zoneId === zoneId || n.type === "site" || n.type === "core"),
+          ? allNodes.filter((n) => !endpointTypes.has(n.type))
+          : allNodes.filter(
+              (n) =>
+                !zoneId ||
+                n.zoneId === zoneId ||
+                n.type === "site" ||
+                n.type === "core" ||
+                (!endpointTypes.has(n.type) || expandedZones.has(n.zoneId))
+            ),
     edges: allEdges
   };
 

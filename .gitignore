@@ -1,0 +1,17 @@
+bin/
+obj/
+.vs/
+.vscode/
+
+node_modules/
+.next/
+out/
+coverage/
+test-results/
+playwright-report/
+
+.env
+.env.local
+*.db
+*.db-shm
+*.db-wal

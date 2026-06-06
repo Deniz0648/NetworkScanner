@@ -12,13 +12,13 @@ export const topologyStylesheet = [
       height: 24
     }
   },
-  { selector: ".node-site", style: { shape: "round-rectangle", width: 40, height: 28 } },
-  { selector: ".node-zone", style: { shape: "round-tag", width: 34, height: 24 } },
-  { selector: ".node-core", style: { shape: "diamond", width: 28, height: 28 } },
-  { selector: ".node-distribution", style: { shape: "hexagon" } },
-  { selector: ".node-access", style: { shape: "rectangle" } },
+  { selector: ".node-backbone", style: { shape: "diamond", width: 34, height: 34 } },
+  { selector: ".node-router", style: { shape: "round-rectangle", width: 34, height: 26 } },
+  { selector: ".node-firewall", style: { shape: "hexagon" } },
+  { selector: ".node-switch", style: { shape: "rectangle" } },
+  { selector: ".node-ap", style: { shape: "ellipse", width: 18, height: 18 } },
+  { selector: ".node-loadbalancer", style: { shape: "vee" } },
   { selector: ".node-camera", style: { shape: "ellipse", width: 16, height: 16 } },
-  { selector: ".node-pc", style: { shape: "ellipse", width: 16, height: 16 } },
   { selector: ".health-healthy", style: { "background-color": "#16a34a", "line-color": "#16a34a", "target-arrow-color": "#16a34a" } },
   { selector: ".health-degraded", style: { "background-color": "#f59e0b", "line-color": "#f59e0b", "target-arrow-color": "#f59e0b" } },
   { selector: ".health-down", style: { "background-color": "#dc2626", "line-color": "#dc2626", "target-arrow-color": "#dc2626" } },
@@ -30,5 +30,14 @@ export const topologyStylesheet = [
   { selector: ".edge-lacp", style: { width: 4 } },
   { selector: ".edge-stp", style: { "target-arrow-shape": "vee" } },
   { selector: ".is-dimmed", style: { opacity: 0.2 } },
-  { selector: ".is-focused", style: { opacity: 1, "border-width": 2, "border-color": "#22d3ee" } }
+  { selector: ".is-focused", style: { opacity: 1, "border-width": 2, "border-color": "#22d3ee" } },
+  { selector: ".alarm-critical", style: { "border-width": 4, "border-color": "#dc2626" } },
+  { selector: ".alarm-major", style: { "border-width": 4, "border-color": "#ea580c" } },
+  { selector: ".alarm-minor", style: { "border-width": 3, "border-color": "#ca8a04" } },
+  { selector: ".alarm-warning", style: { "border-width": 3, "border-color": "#2563eb" } },
+  { selector: ".alarm-info", style: { "border-width": 2, "border-color": "#0891b2" } },
+  { selector: ".alarm-resolved", style: { opacity: 0.55 } },
+  { selector: ".diff-added", style: { "border-width": 4, "border-color": "#22c55e" } },
+  { selector: ".diff-updated", style: { "border-width": 4, "border-color": "#f59e0b" } },
+  { selector: ".diff-removed", style: { "border-style": "dashed", "border-width": 3, "border-color": "#ef4444" } }
 ];
